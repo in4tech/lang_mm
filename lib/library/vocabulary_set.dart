@@ -11,6 +11,7 @@ class VocabularyCardDraft {
     required this.note,
     this.type,
     this.imageUrl,
+    this.starred = false,
   });
 
   final String term;
@@ -21,6 +22,7 @@ class VocabularyCardDraft {
   final String note;
   final String? type;
   final String? imageUrl;
+  final bool starred;
 }
 
 @immutable
@@ -138,6 +140,7 @@ VocabularySet? buildVocabularySet({
         note: card.note,
         type: card.type,
         imageUrl: _keptImage(card.imageUrl),
+        starred: card.starred,
       ),
     );
   }

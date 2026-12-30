@@ -15,13 +15,33 @@ abstract class VocabularyLibraryStore {
 
 class SharedPreferencesVocabularyLibraryStore
     implements VocabularyLibraryStore {
-  SharedPreferencesVocabularyLibraryStore(this._preferences);
+  SharedPreferencesVocabularyLibraryStore(
+    this._preferences, {
+    this.accountId,
+  });
 
   final SharedPreferences _preferences;
+  final String? accountId;
+
+  String get _storageKey {
+    final id = accountId;
+    if (id == null || id.isEmpty) {
+      return VocabularyLibraryStore.storageKey;
+    }
+    return '${VocabularyLibraryStore.storageKey}_$id';
+  }
+
+  String get _removedFoldersKey {
+    final id = accountId;
+    if (id == null || id.isEmpty) {
+      return VocabularyLibraryStore.removedFoldersKey;
+    }
+    return '${VocabularyLibraryStore.removedFoldersKey}_$id';
+  }
 
   @override
   Future<VocabularyLibrary> read() async {
-    final raw = _preferences.getString(VocabularyLibraryStore.storageKey);
+    final raw = _preferences.getString(_storageKey);
     if (raw == null) {
       return VocabularyLibrary.empty;
     }
@@ -54,28 +74,24 @@ class SharedPreferencesVocabularyLibraryStore
       payload['editorFolder'] = editorFolder;
     }
     return _preferences.setString(
-      VocabularyLibraryStore.storageKey,
+      _storageKey,
       jsonEncode(payload),
     );
   }
 
   Set<String> removedFolderIds() {
-    return (_preferences.getStringList(
-              VocabularyLibraryStore.removedFoldersKey,
-            ) ??
-            const <String>[])
+    return (_preferences.getStringList(_removedFoldersKey) ?? const <String>[])
         .toSet();
   }
 
   Future<void> rememberRemovedFolder(String id) async {
     final current =
-        _preferences.getStringList(VocabularyLibraryStore.removedFoldersKey) ??
-        <String>[];
+        _preferences.getStringList(_removedFoldersKey) ?? <String>[];
     if (current.contains(id)) {
       return;
     }
     await _preferences.setStringList(
-      VocabularyLibraryStore.removedFoldersKey,
+      _removedFoldersKey,
       <String>[...current, id],
     );
   }
@@ -180,10 +196,13 @@ Object _storedSet(VocabularyFolder folder, int index) {
   return <String, Object>{...document, 'id': id};
 }
 
-Future<VocabularyLibrary> loadVocabularyLibrary() async {
+Future<VocabularyLibrary> loadVocabularyLibrary({String? accountId}) async {
   try {
     final preferences = await SharedPreferences.getInstance();
-    return await SharedPreferencesVocabularyLibraryStore(preferences).read();
+    return await SharedPreferencesVocabularyLibraryStore(
+      preferences,
+      accountId: accountId,
+    ).read();
   } catch (_) {
     return VocabularyLibrary.empty;
   }

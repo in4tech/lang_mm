@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lang/account/account.dart';
 import 'package:lang/l10n/app_localizations.dart';
 import 'package:lang/language/app_language.dart';
 import 'package:lang/language/app_language_scope.dart';
@@ -8,9 +9,16 @@ import 'package:lang/theme/home_palette.dart';
 import 'package:lang/theme/home_text.dart';
 
 class LanguageSwitcher extends StatelessWidget {
-  const LanguageSwitcher({super.key, this.child});
+  const LanguageSwitcher({
+    super.key,
+    this.child,
+    this.account,
+    this.onLogOut,
+  });
 
   final Widget? child;
+  final Account? account;
+  final VoidCallback? onLogOut;
 
   @override
   Widget build(BuildContext context) {
@@ -35,16 +43,18 @@ class LanguageSwitcher extends StatelessWidget {
             languageController.select(language);
           case final AppThemeMode mode:
             themeController?.select(mode);
+          case _AccountAction.logOut:
+            onLogOut?.call();
         }
       },
       itemBuilder: (context) {
         final active = languageController.language;
         final dark = themeController?.mode == AppThemeMode.dark;
         return [
-          const PopupMenuItem<Object>(
+          PopupMenuItem<Object>(
             enabled: false,
             height: 72,
-            child: _AccountHeader(),
+            child: _AccountHeader(account: account),
           ),
           PopupMenuItem<Object>(
             value: _AccountAction.achievements,
@@ -111,7 +121,9 @@ enum _AccountAction { achievements, settings, logOut, privacy, help, upgrade }
 const _menuWidth = 240.0;
 
 class _AccountHeader extends StatelessWidget {
-  const _AccountHeader();
+  const _AccountHeader({this.account});
+
+  final Account? account;
 
   @override
   Widget build(BuildContext context) {
@@ -136,14 +148,14 @@ class _AccountHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'in4techit',
+                  (account ?? DefaultAccounts.primary).name,
                   style: text.subtitle.copyWith(
                     color: colors.text,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
-                  'in4tech.it@gmail.com',
+                  (account ?? DefaultAccounts.primary).email,
                   style: text.caption.copyWith(color: colors.muted),
                 ),
               ],

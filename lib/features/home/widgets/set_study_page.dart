@@ -7,6 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:lang/features/home/home_from_library.dart';
 import 'package:lang/features/home/quiz_tone.dart';
 import 'package:lang/features/home/typing_answer.dart';
+import 'package:lang/features/home/widgets/learned_words_dialog.dart';
 import 'package:lang/features/home/widgets/quiz_card.dart';
 import 'package:lang/features/home/widgets/typing_card.dart';
 import 'package:lang/features/word_editor/sentence_format.dart';
@@ -144,9 +145,12 @@ class _SetStudyPageState extends State<SetStudyPage> {
     }
     _clearQuiz();
     _words = List<VocabularyWord>.of(widget.set.words);
+    final openId = widget.set.id;
     _order = <StudyCue>[
       for (final cue in _order)
-        cue.index >= 0 && cue.index < _words.length
+        (cue.setId == null || cue.setId == openId) &&
+                cue.index >= 0 &&
+                cue.index < _words.length
             ? StudyCue(
                 word: _words[cue.index],
                 setId: cue.setId,
@@ -298,17 +302,87 @@ class _SetStudyPageState extends State<SetStudyPage> {
     return _cuesWhere((index) => _levels[index] == null);
   }
 
+  List<VocabularyWord> get _sessionWords {
+    final cue = _current;
+    final library = widget.statisticsLibrary;
+    final id = cue?.setId;
+    if (_practicing && library != null && id != null) {
+      final set = setWithId(library, id);
+      if (set != null) {
+        return set.words;
+      }
+    }
+    return _words;
+  }
+
   VocabularySet get _shown {
+    final cue = _current;
+    final library = widget.statisticsLibrary;
+    final id = cue?.setId;
+    if (_practicing && library != null && id != null) {
+      final set = setWithId(library, id);
+      if (set != null) {
+        return VocabularySet(
+          id: set.id,
+          title: _sessionSetTitle,
+          description: set.description,
+          folderId: set.folderId,
+          words: List<VocabularyWord>.unmodifiable(set.words),
+        );
+      }
+    }
     return VocabularySet(
       id: widget.set.id,
-      title: widget.set.title,
+      title: _practicing ? _sessionSetTitle : widget.set.title,
       description: widget.set.description,
       folderId: widget.set.folderId,
       words: List<VocabularyWord>.unmodifiable(_words),
     );
   }
 
+  String get _sessionSetTitle {
+    final id = _current?.setId;
+    final library = widget.statisticsLibrary;
+    if (id != null && library != null) {
+      final set = setWithId(library, id);
+      if (set != null) {
+        return set.title;
+      }
+    }
+    return widget.set.title;
+  }
+
   void _toggleStar(int index) {
+    final cue = _current;
+    final sessionId = cue?.setId ?? widget.set.id;
+    final openId = widget.set.id;
+    if (sessionId != null && openId != null && sessionId != openId) {
+      final words = List<VocabularyWord>.of(_sessionWords);
+      if (index < 0 || index >= words.length) {
+        return;
+      }
+      final next = words[index].copyWith(starred: !words[index].starred);
+      words[index] = next;
+      setState(() {
+        _order = <StudyCue>[
+          for (final item in _order)
+            item.setId == sessionId && item.index == index
+                ? StudyCue(word: next, setId: item.setId, index: item.index)
+                : item,
+        ];
+      });
+      final shown = _shown;
+      widget.onWordsChanged?.call(
+        VocabularySet(
+          id: shown.id,
+          title: shown.title,
+          description: shown.description,
+          folderId: shown.folderId,
+          words: List<VocabularyWord>.unmodifiable(words),
+        ),
+      );
+      return;
+    }
     if (index < 0 || index >= _words.length) {
       return;
     }
@@ -316,10 +390,10 @@ class _SetStudyPageState extends State<SetStudyPage> {
     setState(() {
       _words[index] = next;
       _order = <StudyCue>[
-        for (final cue in _order)
-          cue.index == index
-              ? StudyCue(word: next, setId: cue.setId, index: cue.index)
-              : cue,
+        for (final item in _order)
+          (item.setId == null || item.setId == openId) && item.index == index
+              ? StudyCue(word: next, setId: item.setId, index: item.index)
+              : item,
       ];
     });
     widget.onWordsChanged?.call(_shown);
@@ -450,14 +524,14 @@ class _SetStudyPageState extends State<SetStudyPage> {
       return;
     }
     _quizFor = cue.index;
-    _quizChoices = _quizChoicesFor(cue.index);
+    _quizChoices = _quizChoicesFor(cue.index, wordCount: _sessionWords.length);
     _quizResult = null;
     _quizChosen = null;
     _quizSettled = false;
   }
 
-  List<int> _quizChoicesFor(int index) {
-    final total = _words.length;
+  List<int> _quizChoicesFor(int index, {int? wordCount}) {
+    final total = wordCount ?? _words.length;
     if (total == 0) {
       return const <int>[];
     }
@@ -612,9 +686,7 @@ class _SetStudyPageState extends State<SetStudyPage> {
     final stored = StudyWordState(
       level: next.level,
       dueAt: next.dueAt,
-      keptOn: previous != null && studyStaysToday(previous, now)
-          ? localStudyDate(now)
-          : null,
+      keptOn: localStudyDate(now),
     );
     final playExit = _practicing && !graded && action != StudyAction.studied;
     setState(() {
@@ -645,9 +717,16 @@ class _SetStudyPageState extends State<SetStudyPage> {
     });
     final id = cue.setId;
     final store = widget.progress;
-    if (id != null) {
+    if (id != null && id.isNotEmpty) {
       widget.onLevelSaved?.call(id, cue.index, stored);
-      store?.saveLevel(setId: id, index: cue.index, state: stored);
+      final pending = store?.saveLevel(
+        setId: id,
+        index: cue.index,
+        state: stored,
+      );
+      if (pending != null) {
+        unawaited(pending);
+      }
     }
   }
 
@@ -662,7 +741,7 @@ class _SetStudyPageState extends State<SetStudyPage> {
       return;
     }
     final cue = _current;
-    if (cue == null || _levels.containsKey(cue.index)) {
+    if (cue == null || _stateFor(cue) != null) {
       return;
     }
     setState(() {
@@ -2931,6 +3010,13 @@ class _StudyStatsState extends State<_StudyStats>
     super.dispose();
   }
 
+  List<VocabularyWord> _wordsAtLevel(int level) {
+    return <VocabularyWord>[
+      for (var index = 0; index < widget.words.length; index++)
+        if (widget.levels[index]?.level == level) widget.words[index],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
@@ -2950,6 +3036,14 @@ class _StudyStatsState extends State<_StudyStats>
       HomeSample.familiar,
       HomeSample.good,
       HomeSample.mastered,
+    ];
+    final barTitles = <String>[
+      localizations.levelForgot,
+      localizations.levelHard,
+      localizations.levelLearning,
+      localizations.levelFamiliar,
+      localizations.levelGood,
+      localizations.levelMastered,
     ];
     final fromPeak = from.counts.fold<double>(1, (peak, count) {
       return count > peak ? count.toDouble() : peak;
@@ -3022,23 +3116,83 @@ class _StudyStatsState extends State<_StudyStats>
                                 final height =
                                     from.counts[index] +
                                     (to.counts[index] - from.counts[index]) * t;
-                                return Column(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    if (height > 0.05)
-                                      Text(
-                                        '${height.round()}',
-                                        style: HomeText.of(context).caption,
+                                final level = index + 1;
+                                return Tooltip(
+                                  waitDuration: const Duration(
+                                    milliseconds: 200,
+                                  ),
+                                  preferBelow: false,
+                                  decoration: BoxDecoration(
+                                    color: colors.surface,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: colors.border),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x33101828),
+                                        blurRadius: 8,
+                                        offset: Offset(0, 2),
                                       ),
-                                    const SizedBox(height: 4),
-                                    Container(
-                                      height: 8 + (88 * height / peak),
-                                      decoration: BoxDecoration(
-                                        color: colorsForLevel[index],
-                                        borderRadius: BorderRadius.circular(6),
+                                    ],
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  richMessage: TextSpan(
+                                    children: <InlineSpan>[
+                                      WidgetSpan(
+                                        alignment:
+                                            PlaceholderAlignment.middle,
+                                        child: Container(
+                                          width: 10,
+                                          height: 10,
+                                          decoration: BoxDecoration(
+                                            color: colorsForLevel[index],
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: ' ${barTitles[index]}',
+                                        style: HomeText.of(context).caption
+                                            .copyWith(color: colors.ink),
+                                      ),
+                                    ],
+                                  ),
+                                  child: MouseRegion(
+                                    cursor: SystemMouseCursors.click,
+                                    child: GestureDetector(
+                                      key: Key('statistics-bar-$level'),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => showLearnedWordsDialog(
+                                        context: context,
+                                        title: barTitles[index],
+                                        words: _wordsAtLevel(level),
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: [
+                                          if (height > 0.05)
+                                            Text(
+                                              '${height.round()}',
+                                              style: HomeText.of(
+                                                context,
+                                              ).caption,
+                                            ),
+                                          const SizedBox(height: 4),
+                                          Container(
+                                            height: 8 + (88 * height / peak),
+                                            decoration: BoxDecoration(
+                                              color: colorsForLevel[index],
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 );
                               },
                             ),

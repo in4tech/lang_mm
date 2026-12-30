@@ -88,8 +88,7 @@ void main() {
 
     await openMenu(tester);
     expect(find.byType(PopupMenuItem<Object>), findsNWidgets(11));
-    expect(find.text('in4techit'), findsOneWidget);
-    expect(find.text('in4tech.it@gmail.com'), findsOneWidget);
+    expect(find.text('in4tech'), findsWidgets);
     expect(find.text('Achievements'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Light mode'), findsOneWidget);

@@ -210,6 +210,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyTodayPractice => 'Today practice';
 
   @override
+  String get folderPracticeAll => 'Practice all';
+
+  @override
+  String get folderPracticeAllAsk =>
+      'No words are due today. Do you want to practice all words in this folder?';
+
+  @override
   String get studyPracticeAlert =>
       'You are in a practice session. Do you want to leave?';
 
@@ -471,6 +478,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termRequired => 'Enter a term';
 
   @override
+  String get termDuplicate => 'This term is already in the set.';
+
+  @override
   String get definitionRequired => 'Enter a definition';
 
   @override
@@ -505,4 +515,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuUpgrade => 'Upgrade';
+
+  @override
+  String get signInTitle => 'Sign in';
+
+  @override
+  String get signInSubtitle =>
+      'Use your account to open the vocabulary saved for you.';
+
+  @override
+  String get signInEmail => 'Account';
+
+  @override
+  String get signInPassword => 'Password';
+
+  @override
+  String get signInAction => 'Sign in';
+
+  @override
+  String get signInMissing => 'Enter your account and password.';
+
+  @override
+  String get signInFailed => 'Account or password is incorrect.';
 }

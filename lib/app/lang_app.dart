@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:lang/account/account.dart';
+import 'package:lang/account/account_auth.dart';
+import 'package:lang/features/account/account_page.dart';
 import 'package:lang/features/home/vocabulary_home.dart';
 import 'package:lang/library/study_progress.dart';
 import 'package:lang/library/vocabulary_library.dart';
@@ -21,6 +24,12 @@ class LangApp extends StatefulWidget {
     this.library = VocabularyLibrary.empty,
     this.setStore,
     this.studyProgress,
+    this.account,
+    this.accountAuth,
+    this.requireSignIn = false,
+    this.onSignedIn,
+    this.onLogOut,
+    this.loading = false,
   });
 
   final AppLanguageController controller;
@@ -28,6 +37,12 @@ class LangApp extends StatefulWidget {
   final VocabularyLibrary library;
   final VocabularySetStore? setStore;
   final StudyProgressStore? studyProgress;
+  final Account? account;
+  final AccountAuth? accountAuth;
+  final bool requireSignIn;
+  final ValueChanged<Account>? onSignedIn;
+  final VoidCallback? onLogOut;
+  final bool loading;
 
   @override
   State<LangApp> createState() => _LangAppState();
@@ -86,6 +101,7 @@ class _LangAppState extends State<LangApp> {
     final language = widget.controller.language;
     final localizations = lookupAppLocalizations(language.locale);
     final dark = _themeController.mode == AppThemeMode.dark;
+    final signedOut = widget.requireSignIn && widget.account == null;
     return AppLanguageScope(
       controller: widget.controller,
       child: AppThemeScope(
@@ -103,11 +119,20 @@ class _LangAppState extends State<LangApp> {
           theme: _themeData(HomePalette.light),
           darkTheme: _themeData(HomePalette.dark),
           themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-          home: VocabularyHome(
-            library: widget.library,
-            setStore: widget.setStore,
-            studyProgress: widget.studyProgress,
-          ),
+          home: widget.loading
+              ? const Scaffold(body: SizedBox.expand())
+              : signedOut
+              ? AccountPage(
+                  auth: widget.accountAuth ?? MemoryAccountAuth(),
+                  onSignedIn: widget.onSignedIn ?? (_) {},
+                )
+              : VocabularyHome(
+                  library: widget.library,
+                  setStore: widget.setStore,
+                  studyProgress: widget.studyProgress,
+                  account: widget.account,
+                  onLogOut: widget.onLogOut,
+                ),
         ),
       ),
     );

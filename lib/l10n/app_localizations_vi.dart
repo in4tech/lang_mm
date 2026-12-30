@@ -210,6 +210,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get studyTodayPractice => 'Luyện hôm nay';
 
   @override
+  String get folderPracticeAll => 'Ôn tất cả';
+
+  @override
+  String get folderPracticeAllAsk =>
+      'Hôm nay không có từ nào cần ôn. Bạn có muốn ôn lại hết không?';
+
+  @override
   String get studyPracticeAlert =>
       'Bạn đang trong buổi luyện tập. Bạn có muốn thoát không?';
 
@@ -471,6 +478,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get termRequired => 'Hãy nhập từ';
 
   @override
+  String get termDuplicate => 'Từ này đã có trong bộ từ.';
+
+  @override
   String get definitionRequired => 'Hãy nhập định nghĩa';
 
   @override
@@ -505,4 +515,26 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get menuUpgrade => 'Nâng cấp';
+
+  @override
+  String get signInTitle => 'Đăng nhập';
+
+  @override
+  String get signInSubtitle =>
+      'Dùng tài khoản của bạn để mở phần từ vựng đã lưu.';
+
+  @override
+  String get signInEmail => 'Tài khoản';
+
+  @override
+  String get signInPassword => 'Mật khẩu';
+
+  @override
+  String get signInAction => 'Đăng nhập';
+
+  @override
+  String get signInMissing => 'Nhập tài khoản và mật khẩu.';
+
+  @override
+  String get signInFailed => 'Tài khoản hoặc mật khẩu không đúng.';
 }

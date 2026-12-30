@@ -289,6 +289,49 @@ List<StudyCue> cuesForAgenda(
   return cues;
 }
 
+/// Learned words in [folder] whose reminder is due now, or that stay in
+/// today's practice. New words stay out. Order is folder set order, then
+/// word order.
+List<StudyCue> folderTodayCues(
+  VocabularyFolder folder, {
+  required Map<String, StudySetProgress> progress,
+  DateTime? now,
+}) {
+  final clock = now ?? DateTime.now();
+  final cues = <StudyCue>[];
+  for (var setIndex = 0; setIndex < folder.sets.length; setIndex++) {
+    final set = folder.contentAt(setIndex);
+    final id = set?.id;
+    if (set == null || id == null || id.isEmpty) {
+      continue;
+    }
+    final levels = studyStates(progress[id], clock);
+    for (var index = 0; index < set.words.length; index++) {
+      final state = levels[index];
+      if (state != null && studyStaysToday(state, clock)) {
+        cues.add(StudyCue(word: set.words[index], setId: id, index: index));
+      }
+    }
+  }
+  return cues;
+}
+
+/// Every word in [folder], in folder set order, then word order.
+List<StudyCue> folderAllCues(VocabularyFolder folder) {
+  final cues = <StudyCue>[];
+  for (var setIndex = 0; setIndex < folder.sets.length; setIndex++) {
+    final set = folder.contentAt(setIndex);
+    final id = set?.id;
+    if (set == null || id == null || id.isEmpty) {
+      continue;
+    }
+    for (var index = 0; index < set.words.length; index++) {
+      cues.add(StudyCue(word: set.words[index], setId: id, index: index));
+    }
+  }
+  return cues;
+}
+
 List<VocabularyWord> statisticsWords({
   required VocabularyLibrary library,
   required Map<String, StudySetProgress> progress,
@@ -375,6 +418,11 @@ VocabularySet? setWithId(VocabularyLibrary library, String id) {
       if (set?.id == id) {
         return set;
       }
+    }
+  }
+  for (final set in library.unfiledSets) {
+    if (set.id == id) {
+      return set;
     }
   }
   return null;

@@ -64,6 +64,8 @@
   "folderDeleteConfirm": "Ordner löschen",
   "folderDeleteFailed": "Dieser Ordner konnte nicht gelöscht werden. Bitte erneut versuchen.",
   "studyTodayPractice": "Heute üben",
+  "folderPracticeAll": "Alles üben",
+  "folderPracticeAllAsk": "Heute sind keine Wörter fällig. Möchtest du alle Wörter in diesem Ordner üben?",
   "studyPracticeAlert": "Du bist in einer Übungssitzung. Möchtest du sie verlassen?",
   "studyPracticeStay": "Bleiben",
   "studyPracticeLeave": "Verlassen",
@@ -135,6 +137,7 @@
   "editorAddType": "Typ hinzufügen",
   "editorTypeNameHint": "Typ eingeben",
   "termRequired": "Begriff eingeben",
+  "termDuplicate": "Dieser Begriff ist schon im Set.",
   "definitionRequired": "Definition eingeben",
   "titleRequired": "Titel eingeben",
   "themeLight": "Hell",
@@ -158,5 +161,12 @@
   "quizPraiseBrilliant": "Brillant!",
   "typingYourAnswer": "Deine Antwort",
   "typingHint": "Begriff eingeben",
-  "typingCheck": "Weiter"
+  "typingCheck": "Weiter",
+  "signInTitle": "Anmelden",
+  "signInSubtitle": "Melde dich an, um den gespeicherten Wortschatz zu öffnen.",
+  "signInEmail": "Konto",
+  "signInPassword": "Passwort",
+  "signInAction": "Anmelden",
+  "signInMissing": "Gib Konto und Passwort ein.",
+  "signInFailed": "Konto oder Passwort ist falsch."
 }

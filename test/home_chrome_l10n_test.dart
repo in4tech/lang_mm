@@ -107,6 +107,11 @@ void main() {
       "Couldn't delete this folder. Try again.",
     );
     expect(english.studyTodayPractice, 'Today practice');
+    expect(english.folderPracticeAll, 'Practice all');
+    expect(
+      english.folderPracticeAllAsk,
+      'No words are due today. Do you want to practice all words in this folder?',
+    );
     expect(english.studyLearnNew, 'Learn new vocab');
     expect(english.studyFlashcard, 'Flashcard');
     expect(english.quizChooseAnswer, 'Choose an answer');
@@ -240,6 +245,11 @@ void main() {
       'Không xóa được thư mục này. Thử lại.',
     );
     expect(vietnamese.studyTodayPractice, 'Luyện hôm nay');
+    expect(vietnamese.folderPracticeAll, 'Ôn tất cả');
+    expect(
+      vietnamese.folderPracticeAllAsk,
+      'Hôm nay không có từ nào cần ôn. Bạn có muốn ôn lại hết không?',
+    );
     expect(vietnamese.studyLearnNew, 'Học từ mới');
     expect(vietnamese.studyFlashcard, 'Thẻ học');
     expect(vietnamese.quizChooseAnswer, 'Chọn một đáp án');
@@ -363,6 +373,11 @@ void main() {
       'Dieser Ordner konnte nicht gelöscht werden. Bitte erneut versuchen.',
     );
     expect(german.studyTodayPractice, 'Heute üben');
+    expect(german.folderPracticeAll, 'Alles üben');
+    expect(
+      german.folderPracticeAllAsk,
+      'Heute sind keine Wörter fällig. Möchtest du alle Wörter in diesem Ordner üben?',
+    );
     expect(german.studyLearnNew, 'Neue Vokabeln lernen');
     expect(german.studyFlashcard, 'Karteikarte');
     expect(german.quizChooseAnswer, 'Wähle eine Antwort');

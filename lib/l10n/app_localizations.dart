@@ -490,6 +490,18 @@ abstract class AppLocalizations {
   /// **'Today practice'**
   String get studyTodayPractice;
 
+  /// Small action on a folder page that reviews every word in the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice all'**
+  String get folderPracticeAll;
+
+  /// Confirmation shown when Today practice on a folder has no due words.
+  ///
+  /// In en, this message translates to:
+  /// **'No words are due today. Do you want to practice all words in this folder?'**
+  String get folderPracticeAllAsk;
+
   /// Confirmation shown when a sidebar item is clicked during practice.
   ///
   /// In en, this message translates to:
@@ -988,6 +1000,12 @@ abstract class AppLocalizations {
   /// **'Enter a term'**
   String get termRequired;
 
+  /// Shown when a term matches another term in the same set.
+  ///
+  /// In en, this message translates to:
+  /// **'This term is already in the set.'**
+  String get termDuplicate;
+
   /// Shown when a new word is saved without a definition.
   ///
   /// In en, this message translates to:
@@ -1059,6 +1077,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upgrade'**
   String get menuUpgrade;
+
+  /// Title of the account sign-in page.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInTitle;
+
+  /// Subtitle of the account sign-in page.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your account to open the vocabulary saved for you.'**
+  String get signInSubtitle;
+
+  /// Label of the account field on the sign-in page.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get signInEmail;
+
+  /// Label of the password field on the sign-in page.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get signInPassword;
+
+  /// Button that signs in to an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInAction;
+
+  /// Error when the sign-in form is incomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account and password.'**
+  String get signInMissing;
+
+  /// Error when sign-in does not succeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Account or password is incorrect.'**
+  String get signInFailed;
 }
 
 class _AppLocalizationsDelegate

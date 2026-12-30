@@ -64,6 +64,8 @@
   "folderDeleteConfirm": "Xóa thư mục",
   "folderDeleteFailed": "Không xóa được thư mục này. Thử lại.",
   "studyTodayPractice": "Luyện hôm nay",
+  "folderPracticeAll": "Ôn tất cả",
+  "folderPracticeAllAsk": "Hôm nay không có từ nào cần ôn. Bạn có muốn ôn lại hết không?",
   "studyPracticeAlert": "Bạn đang trong buổi luyện tập. Bạn có muốn thoát không?",
   "studyPracticeStay": "Ở lại",
   "studyPracticeLeave": "Thoát",
@@ -135,6 +137,7 @@
   "editorAddType": "Thêm loại",
   "editorTypeNameHint": "Nhập loại",
   "termRequired": "Hãy nhập từ",
+  "termDuplicate": "Từ này đã có trong bộ từ.",
   "definitionRequired": "Hãy nhập định nghĩa",
   "titleRequired": "Hãy nhập tiêu đề",
   "themeLight": "Sáng",
@@ -158,5 +161,12 @@
   "quizPraiseBrilliant": "Quá đỉnh!",
   "typingYourAnswer": "Câu trả lời của bạn",
   "typingHint": "Gõ từ",
-  "typingCheck": "Tiếp theo"
+  "typingCheck": "Tiếp theo",
+  "signInTitle": "Đăng nhập",
+  "signInSubtitle": "Dùng tài khoản của bạn để mở phần từ vựng đã lưu.",
+  "signInEmail": "Tài khoản",
+  "signInPassword": "Mật khẩu",
+  "signInAction": "Đăng nhập",
+  "signInMissing": "Nhập tài khoản và mật khẩu.",
+  "signInFailed": "Tài khoản hoặc mật khẩu không đúng."
 }

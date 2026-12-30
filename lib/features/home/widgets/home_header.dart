@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lang/account/account.dart';
 import 'package:lang/features/home/widgets/home_sidebar.dart';
 import 'package:lang/theme/home_palette.dart';
 import 'package:lang/theme/home_text.dart';
@@ -12,12 +13,16 @@ class HomeHeader extends StatelessWidget {
     required this.onNewVocab,
     required this.onNewFolder,
     this.narrow = false,
+    this.account,
+    this.onLogOut,
   });
 
   final VoidCallback onMenuPressed;
   final VoidCallback onNewVocab;
   final VoidCallback onNewFolder;
   final bool narrow;
+  final Account? account;
+  final VoidCallback? onLogOut;
 
   static const searchWidth = 750.0;
 
@@ -28,6 +33,8 @@ class HomeHeader extends StatelessWidget {
         onMenuPressed: onMenuPressed,
         onNewVocab: onNewVocab,
         onNewFolder: onNewFolder,
+        account: account,
+        onLogOut: onLogOut,
       );
     }
     final localizations = AppLocalizations.of(context);
@@ -46,6 +53,8 @@ class HomeHeader extends StatelessWidget {
                 child: _HeaderActions(
                   onNewVocab: onNewVocab,
                   onNewFolder: onNewFolder,
+                  account: account,
+                  onLogOut: onLogOut,
                 ),
               ),
             ],
@@ -65,11 +74,15 @@ class _NarrowHeader extends StatelessWidget {
     required this.onMenuPressed,
     required this.onNewVocab,
     required this.onNewFolder,
+    this.account,
+    this.onLogOut,
   });
 
   final VoidCallback onMenuPressed;
   final VoidCallback onNewVocab;
   final VoidCallback onNewFolder;
+  final Account? account;
+  final VoidCallback? onLogOut;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +103,11 @@ class _NarrowHeader extends StatelessWidget {
             const SizedBox(width: 8),
             const _HeaderLogo(),
             const Spacer(),
-            const LanguageSwitcher(child: _Avatar()),
+            LanguageSwitcher(
+              account: account,
+              onLogOut: onLogOut,
+              child: const _Avatar(),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -167,10 +184,17 @@ class _Brand extends StatelessWidget {
 }
 
 class _HeaderActions extends StatelessWidget {
-  const _HeaderActions({required this.onNewVocab, required this.onNewFolder});
+  const _HeaderActions({
+    required this.onNewVocab,
+    required this.onNewFolder,
+    this.account,
+    this.onLogOut,
+  });
 
   final VoidCallback onNewVocab;
   final VoidCallback onNewFolder;
+  final Account? account;
+  final VoidCallback? onLogOut;
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +203,11 @@ class _HeaderActions extends StatelessWidget {
       children: [
         _NewVocabMenu(onNewTerm: onNewVocab, onNewFolder: onNewFolder),
         const SizedBox(width: 24),
-        const LanguageSwitcher(child: _Avatar()),
+        LanguageSwitcher(
+          account: account,
+          onLogOut: onLogOut,
+          child: const _Avatar(),
+        ),
       ],
     );
   }

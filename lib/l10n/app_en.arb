@@ -270,6 +270,14 @@
   "@studyTodayPractice": {
     "description": "Selected practice action on a flashcard set."
   },
+  "folderPracticeAll": "Practice all",
+  "@folderPracticeAll": {
+    "description": "Small action on a folder page that reviews every word in the folder."
+  },
+  "folderPracticeAllAsk": "No words are due today. Do you want to practice all words in this folder?",
+  "@folderPracticeAllAsk": {
+    "description": "Confirmation shown when Today practice on a folder has no due words."
+  },
   "studyPracticeAlert": "You are in a practice session. Do you want to leave?",
   "@studyPracticeAlert": {
     "description": "Confirmation shown when a sidebar item is clicked during practice."
@@ -630,6 +638,10 @@
   "@termRequired": {
     "description": "Shown when a new word is saved without a term."
   },
+  "termDuplicate": "This term is already in the set.",
+  "@termDuplicate": {
+    "description": "Shown when a term matches another term in the same set."
+  },
   "definitionRequired": "Enter a definition",
   "@definitionRequired": {
     "description": "Shown when a new word is saved without a definition."
@@ -677,5 +689,33 @@
   "menuUpgrade": "Upgrade",
   "@menuUpgrade": {
     "description": "Avatar menu item for upgrading."
+  },
+  "signInTitle": "Sign in",
+  "@signInTitle": {
+    "description": "Title of the account sign-in page."
+  },
+  "signInSubtitle": "Use your account to open the vocabulary saved for you.",
+  "@signInSubtitle": {
+    "description": "Subtitle of the account sign-in page."
+  },
+  "signInEmail": "Account",
+  "@signInEmail": {
+    "description": "Label of the account field on the sign-in page."
+  },
+  "signInPassword": "Password",
+  "@signInPassword": {
+    "description": "Label of the password field on the sign-in page."
+  },
+  "signInAction": "Sign in",
+  "@signInAction": {
+    "description": "Button that signs in to an account."
+  },
+  "signInMissing": "Enter your account and password.",
+  "@signInMissing": {
+    "description": "Error when the sign-in form is incomplete."
+  },
+  "signInFailed": "Account or password is incorrect.",
+  "@signInFailed": {
+    "description": "Error when sign-in does not succeed."
   }
 }

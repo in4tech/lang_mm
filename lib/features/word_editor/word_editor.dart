@@ -38,9 +38,11 @@ class _Draft {
   final note = TextEditingController();
   final imageUrl = TextEditingController();
   String? type;
+  bool starred = false;
   bool detailsOpen = false;
   bool imageLinkOpen = false;
   bool termInvalid = false;
+  bool termDuplicate = false;
   bool definitionInvalid = false;
 
   void dispose() {
@@ -78,17 +80,18 @@ class _WordEditorState extends State<WordEditor> {
       draft.dispose();
     }
     _drafts.clear();
-    if (initial.words.isEmpty) {
-      return;
-    }
-    _drafts.addAll(initial.words.map(_draftFromWord));
-    for (final word in initial.words) {
-      _rememberType(word.type);
+    if (initial.words.isNotEmpty) {
+      _drafts.addAll(initial.words.map(_draftFromWord));
+      for (final word in initial.words) {
+        _rememberType(word.type);
+      }
     }
     final focus = widget.focusWordIndex;
     if (focus != null && focus >= 0 && focus < _drafts.length) {
       _drafts[focus].detailsOpen = true;
+      return;
     }
+    _drafts.add(_Draft());
   }
 
   _Draft _draftFromWord(VocabularyWord word) {
@@ -101,6 +104,7 @@ class _WordEditorState extends State<WordEditor> {
     draft.note.text = word.note;
     draft.imageUrl.text = word.imageUrl ?? '';
     draft.type = word.type;
+    draft.starred = word.starred;
     return draft;
   }
 
@@ -114,6 +118,19 @@ class _WordEditorState extends State<WordEditor> {
     }
   }
 
+  void _deleteWord(int index) {
+    if (index < 0 || index >= _drafts.length) {
+      return;
+    }
+    setState(() {
+      final removed = _drafts.removeAt(index);
+      removed.dispose();
+      if (_drafts.isEmpty) {
+        _drafts.add(_Draft());
+      }
+    });
+  }
+
   void _addWord() {
     final draft = _drafts.last;
     final termMissing = draft.term.text.trim().isEmpty;
@@ -125,11 +142,82 @@ class _WordEditorState extends State<WordEditor> {
       });
       return;
     }
+    if (_termIsDuplicate(draft)) {
+      setState(() => draft.termDuplicate = true);
+      _showDuplicateTermNotice();
+      return;
+    }
     setState(() {
       draft.termInvalid = false;
+      draft.termDuplicate = false;
       draft.definitionInvalid = false;
       _drafts.add(_Draft());
     });
+  }
+
+  String _termKey(String term) => term.trim().toLowerCase();
+
+  bool _termIsDuplicate(_Draft draft) {
+    final key = _termKey(draft.term.text);
+    if (key.isEmpty) {
+      return false;
+    }
+    for (final other in _drafts) {
+      if (identical(other, draft)) {
+        continue;
+      }
+      if (_termKey(other.term.text) == key) {
+        return true;
+      }
+    }
+    if (widget.initialSet != null) {
+      return false;
+    }
+    final target = _targetExistingSet();
+    if (target == null) {
+      return false;
+    }
+    return target.words.any((word) => _termKey(word.term) == key);
+  }
+
+  bool _markDuplicateTerms() {
+    final existing = <String>[
+      if (widget.initialSet == null)
+        for (final word
+            in _targetExistingSet()?.words ?? const <VocabularyWord>[])
+          word.term,
+    ];
+    final counts = <String, int>{};
+    void count(String term) {
+      final key = _termKey(term);
+      if (key.isEmpty) {
+        return;
+      }
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+
+    for (final term in existing) {
+      count(term);
+    }
+    for (final draft in _drafts) {
+      count(draft.term.text);
+    }
+    var found = false;
+    for (final draft in _drafts) {
+      final duplicate = (counts[_termKey(draft.term.text)] ?? 0) > 1;
+      draft.termDuplicate = duplicate;
+      if (duplicate) {
+        found = true;
+      }
+    }
+    return found;
+  }
+
+  void _showDuplicateTermNotice() {
+    final localizations = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(localizations.termDuplicate)));
   }
 
   void _selectType(_Draft draft, String type) {
@@ -258,6 +346,7 @@ class _WordEditorState extends State<WordEditor> {
             note: draft.note.text,
             type: draft.type,
             imageUrl: draft.imageUrl.text,
+            starred: draft.starred,
           ),
       ],
     );
@@ -265,14 +354,19 @@ class _WordEditorState extends State<WordEditor> {
       _close();
       return;
     }
+    if (_markDuplicateTerms()) {
+      setState(() {});
+      _showDuplicateTermNotice();
+      return;
+    }
     final focus = widget.focusWordIndex;
     final initial = widget.initialSet;
-    if (focus != null && initial != null) {
+    if (initial != null) {
       final edited = VocabularySet(
         id: initial.id,
         folderId: initial.folderId,
-        title: initial.title,
-        description: initial.description,
+        title: focus != null ? initial.title : set.title,
+        description: focus != null ? initial.description : set.description,
         words: set.words,
       );
       setState(() => _saving = true);
@@ -353,6 +447,7 @@ class _WordEditorState extends State<WordEditor> {
         onToggleDetails: () => _toggleDetails(_drafts[index]),
         onToggleImageLink: () => _toggleImageLink(_drafts[index]),
         onChanged: () => setState(() {}),
+        onDelete: () => _deleteWord(index),
         footer: footer,
       ),
     );
@@ -384,7 +479,7 @@ class _WordEditorState extends State<WordEditor> {
     final focus = widget.focusWordIndex;
     final editingWord =
         focus != null && focus >= 0 && focus < _drafts.length;
-    final addBox = !editingWord && widget.initialSet == null;
+    final addBox = !editingWord;
     final editorIndex = _drafts.length - 1;
     final fields = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -668,6 +763,7 @@ class _WordCard extends StatelessWidget {
     required this.onToggleDetails,
     required this.onToggleImageLink,
     required this.onChanged,
+    required this.onDelete,
     this.footer,
   });
 
@@ -681,6 +777,7 @@ class _WordCard extends StatelessWidget {
   final VoidCallback onToggleDetails;
   final VoidCallback onToggleImageLink;
   final VoidCallback onChanged;
+  final VoidCallback onDelete;
   final Widget? footer;
 
   @override
@@ -743,6 +840,7 @@ class _WordCard extends StatelessWidget {
           context,
           buttonKey: Key('word-card-trash-$number'),
           icon: Icons.delete_outline,
+          onPressed: onDelete,
         ),
       ],
     );
@@ -883,8 +981,15 @@ class _WordCard extends StatelessWidget {
                 hint: localizations.editorTermHint,
                 errorText: draft.termInvalid && draft.term.text.trim().isEmpty
                     ? localizations.termRequired
+                    : draft.termDuplicate
+                    ? localizations.termDuplicate
                     : null,
-                onChanged: draft.termInvalid ? (_) => onChanged() : null,
+                onChanged: draft.termInvalid || draft.termDuplicate
+                    ? (_) {
+                        draft.termDuplicate = false;
+                        onChanged();
+                      }
+                    : null,
               ),
             ),
             const SizedBox(width: 16),

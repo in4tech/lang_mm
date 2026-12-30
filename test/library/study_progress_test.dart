@@ -275,6 +275,8 @@ void main() {
     final rules = File('firestore.rules').readAsStringSync();
 
     expect(rules, contains('match /progress/{progressId}'));
+    expect(rules, contains('resource == null'));
+    expect(rules, contains('allow get:'));
     expect(rules, contains('match /agenda/{agendaId}'));
     expect(rules, contains("request.auth.uid + '_' + request.resource.data.setId"));
     expect(rules, contains("request.auth.uid + '_' + request.resource.data.date"));

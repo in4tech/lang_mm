@@ -1,6 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:lang/account/account.dart';
+import 'package:lang/account/account_auth.dart';
 import 'package:lang/app/lang_app.dart';
 import 'package:lang/firebase_options.dart';
 import 'package:lang/language/app_language_controller.dart';
@@ -18,17 +19,116 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final controller = await loadAppLanguageController();
   final themeController = await loadAppThemeController();
-  final local = await loadVocabularyLibrary();
-  final opened = await _openDeviceLibrary(local);
   runApp(
-    LangApp(
+    LangSession(
       controller: controller,
       themeController: themeController,
-      library: opened.library,
-      setStore: opened.store,
-      studyProgress: opened.studyProgress,
     ),
   );
+}
+
+class LangSession extends StatefulWidget {
+  const LangSession({
+    super.key,
+    required this.controller,
+    required this.themeController,
+  });
+
+  final AppLanguageController controller;
+  final AppThemeController themeController;
+
+  @override
+  State<LangSession> createState() => _LangSessionState();
+}
+
+class _LangSessionState extends State<LangSession> {
+  final _auth = FirebaseAccountAuth();
+  Account? _account;
+  VocabularyLibrary _library = VocabularyLibrary.empty;
+  VocabularySetStore? _store;
+  StudyProgressStore? _studyProgress;
+  var _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    try {
+      final account = await _auth.restore();
+      if (account == null) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _account = null;
+          _ready = true;
+        });
+        return;
+      }
+      await _openAccount(account);
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _account = null;
+        _ready = true;
+      });
+    }
+  }
+
+  Future<void> _openAccount(Account account) async {
+    final opened = await _openAccountLibrary(account.id);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _account = account;
+      _library = opened.library;
+      _store = opened.store;
+      _studyProgress = opened.studyProgress;
+      _ready = true;
+    });
+  }
+
+  Future<void> _signOut() async {
+    await _auth.signOut();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _account = null;
+      _library = VocabularyLibrary.empty;
+      _store = null;
+      _studyProgress = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) {
+      return LangApp(
+        controller: widget.controller,
+        themeController: widget.themeController,
+        loading: true,
+      );
+    }
+    return LangApp(
+      controller: widget.controller,
+      themeController: widget.themeController,
+      library: _library,
+      setStore: _store,
+      studyProgress: _studyProgress,
+      account: _account,
+      accountAuth: _auth,
+      requireSignIn: true,
+      onSignedIn: _openAccount,
+      onLogOut: _signOut,
+    );
+  }
 }
 
 class _OpenedLibrary {
@@ -43,20 +143,15 @@ class _OpenedLibrary {
   final StudyProgressStore? studyProgress;
 }
 
-Future<_OpenedLibrary> _openDeviceLibrary(VocabularyLibrary local) async {
+Future<_OpenedLibrary> _openAccountLibrary(String ownerId) async {
   try {
-    final auth = FirebaseAuth.instance;
-    final restored = await auth.authStateChanges().first.timeout(
-      const Duration(seconds: 15),
-    );
-    final user = restored ?? (await auth.signInAnonymously()).user;
-    final ownerId = user?.uid;
-    if (ownerId == null) {
-      return _OpenedLibrary(library: local, store: null);
-    }
     final cloudStore = FirestoreVocabularySetStore(ownerId: ownerId);
     final preferences = await SharedPreferences.getInstance();
-    final libraryStore = SharedPreferencesVocabularyLibraryStore(preferences);
+    final libraryStore = SharedPreferencesVocabularyLibraryStore(
+      preferences,
+      accountId: ownerId,
+    );
+    final local = await libraryStore.read();
     final library = await libraryForDevice(
       local: local,
       readCloud: cloudStore.loadLibrary,
@@ -72,6 +167,7 @@ Future<_OpenedLibrary> _openDeviceLibrary(VocabularyLibrary local) async {
       studyProgress: FirestoreStudyProgressStore(ownerId: ownerId),
     );
   } catch (_) {
+    final local = await loadVocabularyLibrary(accountId: ownerId);
     return _OpenedLibrary(library: local, store: null);
   }
 }

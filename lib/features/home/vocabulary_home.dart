@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lang/account/account.dart';
 import 'package:lang/features/home/home_from_library.dart';
 import 'package:lang/features/home/sample/home_sample.dart';
 import 'package:lang/features/home/widgets/home_header.dart';
@@ -26,12 +27,16 @@ class VocabularyHome extends StatelessWidget {
     this.library = VocabularyLibrary.empty,
     this.setStore,
     this.studyProgress,
+    this.account,
+    this.onLogOut,
   });
 
   final HomeSample? sample;
   final VocabularyLibrary library;
   final VocabularySetStore? setStore;
   final StudyProgressStore? studyProgress;
+  final Account? account;
+  final VoidCallback? onLogOut;
 
   static const designWidth = 1440.0;
 
@@ -42,6 +47,8 @@ class VocabularyHome extends StatelessWidget {
       library: library,
       setStore: setStore,
       studyProgress: studyProgress,
+      account: account,
+      onLogOut: onLogOut,
     );
   }
 }
@@ -52,12 +59,16 @@ class _HomeFrame extends StatefulWidget {
     required this.library,
     required this.setStore,
     this.studyProgress,
+    this.account,
+    this.onLogOut,
   });
 
   final HomeSample? sample;
   final VocabularyLibrary library;
   final VocabularySetStore? setStore;
   final StudyProgressStore? studyProgress;
+  final Account? account;
+  final VoidCallback? onLogOut;
 
   @override
   State<_HomeFrame> createState() => _HomeFrameState();
@@ -75,6 +86,7 @@ class _HomeFrameState extends State<_HomeFrame> {
   VocabularySet? _openSet;
   List<StudyCue>? _cues;
   bool _homePractice = false;
+  bool _folderPractice = false;
   bool _practicingSession = false;
   var _endPractice = 0;
   String? _focusFolder;
@@ -168,6 +180,7 @@ class _HomeFrameState extends State<_HomeFrame> {
           _studyReturn = false;
           _cues = null;
           _homePractice = false;
+          _folderPractice = false;
           _focusFolder = null;
           _focusIndex = null;
           _practicingSession = false;
@@ -178,7 +191,10 @@ class _HomeFrameState extends State<_HomeFrame> {
 
   Future<void> _storeLibrary(VocabularyLibrary next) async {
     final preferences = await SharedPreferences.getInstance();
-    await SharedPreferencesVocabularyLibraryStore(preferences).write(next);
+    await SharedPreferencesVocabularyLibraryStore(
+      preferences,
+      accountId: widget.account?.id,
+    ).write(next);
   }
 
   Future<void> _renameLibraryFolder(String name) async {
@@ -233,6 +249,7 @@ class _HomeFrameState extends State<_HomeFrame> {
     final preferences = await SharedPreferences.getInstance();
     await SharedPreferencesVocabularyLibraryStore(
       preferences,
+      accountId: widget.account?.id,
     ).rememberRemovedFolder(id);
     if (!mounted) {
       return;
@@ -331,6 +348,7 @@ class _HomeFrameState extends State<_HomeFrame> {
       _studyReturn = false;
       _cues = null;
       _homePractice = false;
+      _folderPractice = false;
       _focusFolder = folderName;
       _focusIndex = setIndex;
       _openSet =
@@ -409,8 +427,105 @@ class _HomeFrameState extends State<_HomeFrame> {
       if (!mounted) {
         return;
       }
-      setState(() => _study = data);
-    } catch (_) {}
+      setState(() => _study = _mergedStudy(data));
+    } catch (_) {
+      await _loadStudyFromSets(studySetsIn(_library));
+    }
+  }
+
+  StudyHomeData _mergedStudy(StudyHomeData loaded) {
+    final progress = Map<String, StudySetProgress>.of(loaded.progress);
+    for (final entry in _study.progress.entries) {
+      final previous = progress[entry.key];
+      progress[entry.key] = StudySetProgress(
+        marks: <int, StudyMark>{...?previous?.marks, ...entry.value.marks},
+        levels: <int, StudyWordState>{
+          ...?previous?.levels,
+          ...entry.value.levels,
+        },
+        updatedAt: entry.value.updatedAt ?? previous?.updatedAt,
+      );
+    }
+    final now = DateTime.now();
+    return StudyHomeData(
+      progress: progress,
+      agenda: choosePracticeQueue(studyInputs(_library, progress, now), now),
+    );
+  }
+
+  Future<void> _loadStudyFromSets(List<StudySetInput> sets) async {
+    final store = widget.studyProgress;
+    if (store == null) {
+      return;
+    }
+    final progress = Map<String, StudySetProgress>.of(_study.progress);
+    for (final set in sets) {
+      if (set.setId.isEmpty) {
+        continue;
+      }
+      try {
+        final marks = await store.marksFor(set.setId);
+        final levels = await store.levelsFor(set.setId);
+        if (marks.isEmpty && levels.isEmpty) {
+          continue;
+        }
+        progress[set.setId] = StudySetProgress(
+          marks: marks,
+          levels: levels,
+          updatedAt: progress[set.setId]?.updatedAt,
+        );
+      } catch (_) {}
+    }
+    if (!mounted) {
+      return;
+    }
+    final now = DateTime.now();
+    setState(() {
+      _study = StudyHomeData(
+        progress: progress,
+        agenda: choosePracticeQueue(studyInputs(_library, progress, now), now),
+      );
+    });
+  }
+
+  Future<void> _refreshFolderProgress(VocabularyFolder folder) async {
+    await _loadStudy();
+    final store = widget.studyProgress;
+    if (store == null) {
+      return;
+    }
+    final progress = Map<String, StudySetProgress>.of(_study.progress);
+    var changed = false;
+    for (var index = 0; index < folder.sets.length; index++) {
+      final id = folder.contentAt(index)?.id;
+      if (id == null || id.isEmpty) {
+        continue;
+      }
+      try {
+        final marks = await store.marksFor(id);
+        final levels = await store.levelsFor(id);
+        if (marks.isEmpty && levels.isEmpty) {
+          continue;
+        }
+        final current = progress[id];
+        progress[id] = StudySetProgress(
+          marks: marks.isEmpty ? (current?.marks ?? marks) : marks,
+          levels: levels.isEmpty ? (current?.levels ?? levels) : levels,
+          updatedAt: current?.updatedAt,
+        );
+        changed = true;
+      } catch (_) {}
+    }
+    if (!changed || !mounted) {
+      return;
+    }
+    final now = DateTime.now();
+    setState(() {
+      _study = StudyHomeData(
+        progress: progress,
+        agenda: choosePracticeQueue(studyInputs(_library, progress, now), now),
+      );
+    });
   }
 
   void _showHome({bool openSidebar = false}) {
@@ -422,6 +537,7 @@ class _HomeFrameState extends State<_HomeFrame> {
       _libraryFolder = null;
       _cues = null;
       _homePractice = false;
+      _folderPractice = false;
       _focusFolder = null;
       _focusIndex = null;
       _practicingSession = false;
@@ -488,6 +604,7 @@ class _HomeFrameState extends State<_HomeFrame> {
       _openSet = set;
       _cues = cues;
       _homePractice = true;
+      _folderPractice = false;
       _focusFolder = null;
       _focusIndex = null;
       _collapsed = true;
@@ -507,6 +624,7 @@ class _HomeFrameState extends State<_HomeFrame> {
       _openSet = set;
       _cues = null;
       _homePractice = false;
+      _folderPractice = false;
       _focusOn(set);
     });
   }
@@ -528,6 +646,7 @@ class _HomeFrameState extends State<_HomeFrame> {
       _openSet = set;
       _cues = cues.isEmpty ? null : cues;
       _homePractice = false;
+      _folderPractice = false;
       _focusOn(set);
     });
   }
@@ -541,6 +660,7 @@ class _HomeFrameState extends State<_HomeFrame> {
       _studyReturn = false;
       _cues = null;
       _homePractice = false;
+      _folderPractice = false;
       _focusFolder = null;
       _focusIndex = null;
       _practicingSession = false;
@@ -557,11 +677,145 @@ class _HomeFrameState extends State<_HomeFrame> {
       _studyReturn = false;
       _cues = null;
       _homePractice = false;
+      _folderPractice = false;
       _focusFolder = name;
       _focusIndex = null;
       _practicingSession = false;
       _overlayOpen = false;
     });
+    _loadStudy();
+  }
+
+  VocabularySet? _setForCue(StudyCue cue, VocabularyFolder? folder) {
+    final id = cue.setId;
+    if (id != null && id.isNotEmpty) {
+      final found = setWithId(_library, id);
+      if (found != null) {
+        return found;
+      }
+    }
+    if (folder == null) {
+      return null;
+    }
+    for (var index = 0; index < folder.sets.length; index++) {
+      final set = folder.contentAt(index);
+      if (set == null) {
+        continue;
+      }
+      if (id != null && set.id == id) {
+        return set;
+      }
+      if (cue.index >= 0 &&
+          cue.index < set.words.length &&
+          set.words[cue.index].term == cue.word.term) {
+        return set;
+      }
+    }
+    return folder.contentAt(0);
+  }
+
+  void _startFolderPractice(String folderName, List<StudyCue> cues) {
+    if (cues.isEmpty) {
+      return;
+    }
+    final folder = _folderNamed(folderName);
+    final set = _setForCue(cues.first, folder);
+    if (set == null) {
+      return;
+    }
+    setState(() {
+      _studying = true;
+      _editing = false;
+      _studyReturn = false;
+      _openSet = set;
+      _cues = cues;
+      _homePractice = false;
+      _folderPractice = true;
+      _libraryOpen = true;
+      _libraryFolder = folderName;
+      _focusFolder = folderName;
+      _focusIndex = null;
+      _collapsed = true;
+      _overlayOpen = false;
+    });
+  }
+
+  Future<void> _openFolderTodayPractice(String folderName) async {
+    final folder = _folderNamed(folderName);
+    if (folder == null) {
+      return;
+    }
+    await _refreshFolderProgress(folder);
+    if (!mounted) {
+      return;
+    }
+    final current = _folderNamed(folderName) ?? folder;
+    final cues = folderTodayCues(current, progress: _study.progress);
+    if (cues.isNotEmpty) {
+      _startFolderPractice(folderName, cues);
+      return;
+    }
+    final all = folderAllCues(current);
+    if (all.isEmpty) {
+      return;
+    }
+    _askFolderPracticeAll(folderName, all);
+  }
+
+  Future<void> _openFolderPracticeAll(String folderName) async {
+    final folder = _folderNamed(folderName);
+    if (folder == null) {
+      return;
+    }
+    await _refreshFolderProgress(folder);
+    if (!mounted) {
+      return;
+    }
+    final current = _folderNamed(folderName) ?? folder;
+    _startFolderPractice(folderName, folderAllCues(current));
+  }
+
+  void _askFolderPracticeAll(String folderName, List<StudyCue> cues) {
+    final localizations = AppLocalizations.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          key: const Key('folder-practice-all-dialog'),
+          content: Text(localizations.folderPracticeAllAsk),
+          actions: [
+            TextButton(
+              key: const Key('folder-practice-all-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancelAction),
+            ),
+            TextButton(
+              key: const Key('folder-practice-all-confirm'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _startFolderPractice(folderName, cues);
+              },
+              child: Text(localizations.folderPracticeAll),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showFolderAfterPractice() {
+    setState(() {
+      _studying = false;
+      _editing = false;
+      _studyReturn = false;
+      _libraryOpen = true;
+      _cues = null;
+      _homePractice = false;
+      _folderPractice = false;
+      _practicingSession = false;
+      _collapsed = false;
+    });
+    _loadStudy();
   }
 
   List<VocabularyFolder> _libraryFolders(HomeSample? dashboard) {
@@ -611,7 +865,9 @@ class _HomeFrameState extends State<_HomeFrame> {
     _pendingWords = set;
     if (mounted) {
       setState(() {
-        _openSet = set;
+        if (set.id == null || set.id == _openSet?.id) {
+          _openSet = set;
+        }
         _library = _library.replaceSet(set);
       });
     }
@@ -700,7 +956,10 @@ class _HomeFrameState extends State<_HomeFrame> {
         : _library.addSetToFolder(adding, set);
     _addSetsFolder = null;
     final preferences = await SharedPreferences.getInstance();
-    await SharedPreferencesVocabularyLibraryStore(preferences).write(next);
+    await SharedPreferencesVocabularyLibraryStore(
+      preferences,
+      accountId: widget.account?.id,
+    ).write(next);
     _createdEditorFolderId = null;
     if (!mounted) {
       return;
@@ -719,7 +978,7 @@ class _HomeFrameState extends State<_HomeFrame> {
         progress: widget.studyProgress,
         initialMarks: _study.progress[openSet.id]?.marks ?? const <int, StudyMark>{},
         cues: _cues,
-        statisticsLibrary: _homePractice ? _library : null,
+        statisticsLibrary: _homePractice || _folderPractice ? _library : null,
         statisticsProgress: _study.progress,
         statisticsAll: _allSets,
         endPractice: _endPractice,
@@ -729,6 +988,10 @@ class _HomeFrameState extends State<_HomeFrame> {
           }
           if (!active && _homePractice) {
             _showHome(openSidebar: true);
+            return;
+          }
+          if (!active && _folderPractice) {
+            _showFolderAfterPractice();
             return;
           }
           setState(() {
@@ -781,6 +1044,8 @@ class _HomeFrameState extends State<_HomeFrame> {
         onCreateSet: _createSetInFolder,
         onRemoveSet: _removeSetFromLibraryFolder,
         onOpenSet: _openSavedSet,
+        onTodayPractice: _openFolderTodayPractice,
+        onPracticeAll: _openFolderPracticeAll,
       );
     }
     if (dashboard == null) {
@@ -856,6 +1121,8 @@ class _HomeFrameState extends State<_HomeFrame> {
                   },
                   onNewVocab: _openEditor,
                   onNewFolder: _promptNewFolder,
+                  account: widget.account,
+                  onLogOut: widget.onLogOut,
                 ),
                 Expanded(
                   child: Stack(
@@ -963,6 +1230,8 @@ class _HomeFrameState extends State<_HomeFrame> {
                   },
                   onNewVocab: _openEditor,
                   onNewFolder: _promptNewFolder,
+                  account: widget.account,
+                  onLogOut: widget.onLogOut,
                 ),
               ),
               Expanded(

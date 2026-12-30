@@ -12,6 +12,8 @@ class LibraryPage extends StatefulWidget {
     required this.folders,
     this.unfiledSets = const <VocabularySet>[],
     required this.onOpenSet,
+    this.onTodayPractice,
+    this.onPracticeAll,
     this.openFolder,
     this.onOpenFolder,
     this.onRenameFolder,
@@ -26,6 +28,8 @@ class LibraryPage extends StatefulWidget {
   final List<VocabularyFolder> folders;
   final List<VocabularySet> unfiledSets;
   final void Function(String folderName, int setIndex) onOpenSet;
+  final ValueChanged<String>? onTodayPractice;
+  final ValueChanged<String>? onPracticeAll;
   final String? openFolder;
   final ValueChanged<String?>? onOpenFolder;
   final ValueChanged<String>? onRenameFolder;
@@ -259,6 +263,55 @@ class _LibraryPageState extends State<LibraryPage> {
                   widget.onPinFolder?.call(folder.name, !folder.pinned),
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton(
+                key: const Key('library-folder-today-practice'),
+                onPressed: widget.onTodayPractice == null
+                    ? null
+                    : () => widget.onTodayPractice!(folder.name),
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.practice,
+                  foregroundColor: colors.onAccent,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(localizations.studyTodayPractice),
+              ),
+              TextButton(
+                key: const Key('library-folder-practice-all'),
+                onPressed: widget.onPracticeAll == null
+                    ? null
+                    : () => widget.onPracticeAll!(folder.name),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.practice,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  localizations.folderPracticeAll,
+                  style: HomeText.of(context).caption.copyWith(
+                    color: colors.practice,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         Align(

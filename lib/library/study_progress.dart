@@ -273,8 +273,23 @@ DateTime? studyDueAt(Object? value) {
     DateTime due => due,
     Timestamp due => due.toDate(),
     String due => DateTime.tryParse(due),
+    int due => DateTime.fromMillisecondsSinceEpoch(due),
+    num due => DateTime.fromMillisecondsSinceEpoch(due.round()),
     _ => null,
   };
+}
+
+int? studyLevelValue(Object? value) {
+  final level = switch (value) {
+    int level => level,
+    num level => level.round(),
+    String level => int.tryParse(level),
+    _ => null,
+  };
+  if (level == null || level < 1 || level > 6) {
+    return null;
+  }
+  return level;
 }
 
 Map<String, Object> studyLevelUpdate({
@@ -328,10 +343,10 @@ Map<int, StudyWordState> levelsFromDocument({
       if (index == null || value is! Map) {
         continue;
       }
-      final level = value['level'];
+      final level = studyLevelValue(value['level']);
       final dueAt = studyDueAt(value['dueAt']);
       final keptOn = value['keptOn'];
-      if (level is! int || level < 1 || level > 6 || dueAt == null) {
+      if (level == null || dueAt == null) {
         continue;
       }
       levels[index] = StudyWordState(
@@ -405,30 +420,54 @@ class FirestoreStudyProgressStore implements StudyProgressStore {
   final FirebaseFirestore _firestore;
   final DateTime Function() _clock;
 
+  void _readProgress(
+    Map<String, dynamic> data,
+    Map<String, StudySetProgress> progress,
+  ) {
+    final setId = data['setId'];
+    if (setId is! String || setId.isEmpty) {
+      return;
+    }
+    final updatedAt = data['updatedAt'];
+    final readAt = _clock();
+    progress[setId] = StudySetProgress(
+      marks: marksFromDocument(data['marks']),
+      levels: levelsFromDocument(
+        words: data['words'],
+        marks: data['marks'],
+        readAt: readAt,
+      ),
+      updatedAt: updatedAt is Timestamp ? updatedAt.toDate() : null,
+    );
+  }
+
   @override
   Future<StudyHomeData> loadHome(List<StudySetInput> sets) async {
-    final progressQuery = await _firestore
-        .collection('progress')
-        .where('ownerId', isEqualTo: ownerId)
-        .get();
     final progress = <String, StudySetProgress>{};
-    for (final document in progressQuery.docs) {
-      final data = document.data();
-      final setId = data['setId'];
-      if (setId is! String || setId.isEmpty) {
+    try {
+      final progressQuery = await _firestore
+          .collection('progress')
+          .where('ownerId', isEqualTo: ownerId)
+          .get();
+      for (final document in progressQuery.docs) {
+        _readProgress(document.data(), progress);
+      }
+    } catch (_) {}
+    for (final set in sets) {
+      if (set.setId.isEmpty) {
         continue;
       }
-      final updatedAt = data['updatedAt'];
-      final readAt = _clock();
-      progress[setId] = StudySetProgress(
-        marks: marksFromDocument(data['marks']),
-        levels: levelsFromDocument(
-          words: data['words'],
-          marks: data['marks'],
-          readAt: readAt,
-        ),
-        updatedAt: updatedAt is Timestamp ? updatedAt.toDate() : null,
-      );
+      try {
+        final snapshot = await _firestore
+            .collection('progress')
+            .doc(progressDocumentId(ownerId, set.setId))
+            .get();
+        final data = snapshot.data();
+        if (!snapshot.exists || data == null) {
+          continue;
+        }
+        _readProgress(data, progress);
+      } catch (_) {}
     }
     final readAt = _clock();
     final inputs = <StudySetInput>[
@@ -484,20 +523,28 @@ class FirestoreStudyProgressStore implements StudyProgressStore {
     final reference = _firestore
         .collection('progress')
         .doc(progressDocumentId(ownerId, setId));
-    final snapshot = await reference.get();
-    if (!snapshot.exists) {
-      final created = applyStudyLevelUpdate(<String, Object>{
-        'ownerId': ownerId,
-        'setId': setId,
-      }, update);
-      created['updatedAt'] = FieldValue.serverTimestamp();
-      await reference.set(created);
-      return;
-    }
-    await reference.update(<String, Object>{
+    final patch = <String, Object>{
       ...update,
       'updatedAt': FieldValue.serverTimestamp(),
-    });
+    };
+    try {
+      await reference.update(patch);
+      return;
+    } on FirebaseException catch (error) {
+      if (error.code != 'not-found' && error.code != 'permission-denied') {
+        rethrow;
+      }
+    }
+    final created = applyStudyLevelUpdate(<String, Object>{
+      'ownerId': ownerId,
+      'setId': setId,
+    }, update);
+    created['updatedAt'] = FieldValue.serverTimestamp();
+    try {
+      await reference.set(created);
+    } on FirebaseException {
+      await reference.update(patch);
+    }
   }
 
   @override

@@ -680,8 +680,6 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('word-card-edit-1')));
     await tester.pump();
-    await tester.tap(find.byKey(const Key('word-card-trash-1')));
-    await tester.pump();
 
     expect(
       find.descendant(
@@ -697,6 +695,34 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('deleting an added term removes that card', (tester) async {
+    await pumpEditor(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('word-term')),
+      'ein Kind haben',
+    );
+    await tester.enterText(find.byKey(const Key('word-definition')), 'child');
+    await tester.tap(find.text('Add new word'));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('word-term')), 'das Haus');
+    await tester.enterText(find.byKey(const Key('word-definition')), 'house');
+    await tester.tap(find.text('Add new word'));
+    await tester.pump();
+
+    expect(find.text('ein Kind haben'), findsOneWidget);
+    expect(find.text('das Haus'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('word-card-trash-1')));
+    await tester.pump();
+
+    expect(find.text('ein Kind haben'), findsNothing);
+    expect(find.text('das Haus'), findsOneWidget);
+    expect(find.byKey(const Key('word-card-1')), findsOneWidget);
+    expect(find.byKey(const Key('word-card-2')), findsOneWidget);
+    expect(find.byKey(const Key('word-card-3')), findsNothing);
   });
 
   testWidgets('the image control opens a link field', (tester) async {
@@ -1172,6 +1198,37 @@ void main() {
     await tester.pump();
     await press(LogicalKeyboardKey.keyC, shift: true);
     expect(styled().style?.color, sentencePalette.first);
+  });
+
+  testWidgets('a duplicate term shows a notice and stays in the editor', (
+    tester,
+  ) async {
+    await pumpEditor(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('word-editor-title')),
+      'Animals',
+    );
+    await tester.enterText(find.byKey(const Key('word-term')), 'Kind');
+    await tester.enterText(find.byKey(const Key('word-definition')), 'child');
+    await tester.tap(find.text('Add new word'));
+    await tester.pump();
+
+    await tester.enterText(find.byKey(const Key('word-term')), 'Kind');
+    await tester.enterText(find.byKey(const Key('word-definition')), 'kid');
+    await tester.tap(find.text('Add new word'));
+    await tester.pump();
+
+    expect(find.text('This term is already in the set.'), findsWidgets);
+    expect(find.byKey(const Key('word-card-3')), findsNothing);
+    expect(find.byKey(const Key('word-card-2')), findsOneWidget);
+
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+
+    expect(find.text('This term is already in the set.'), findsWidgets);
+    expect(find.text('Add new word'), findsOneWidget);
+    expect(fieldText(tester, const Key('word-term')), 'Kind');
   });
 }
 
