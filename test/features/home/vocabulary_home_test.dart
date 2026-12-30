@@ -396,14 +396,14 @@ void main() {
     expect(find.text('Study'), findsNothing);
     expect(
       find.byKey(const Key('library-folder-today-practice')),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('Today practice'), findsOneWidget);
+    expect(find.text('Today practice'), findsNothing);
     expect(
       find.byKey(const Key('library-folder-practice-all')),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('Practice all'), findsOneWidget);
+    expect(find.text('Practice all'), findsNothing);
     expect(find.text('Add sets'), findsNothing);
     expect(find.byKey(const Key('library-folder-add-sets')), findsOneWidget);
     expect(find.text('Nothing here yet'), findsOneWidget);
@@ -1036,14 +1036,14 @@ void main() {
     expect(find.text('Study'), findsNothing);
     expect(
       find.byKey(const Key('library-folder-today-practice')),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('Today practice'), findsOneWidget);
+    expect(find.text('Today practice'), findsNothing);
     expect(
       find.byKey(const Key('library-folder-practice-all')),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('Practice all'), findsOneWidget);
+    expect(find.text('Practice all'), findsNothing);
     expect(find.text('Add sets'), findsNothing);
     expect(find.byKey(const Key('library-folder-add-sets')), findsOneWidget);
     expect(find.byKey(const Key('library-folder-more')), findsOneWidget);
@@ -2483,218 +2483,6 @@ void main() {
     await tester.tap(find.text('Lv.6 - Mastered'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('learned-words-dialog')), findsNothing);
-  });
-
-  testWidgets('folder Today practice reviews due words in that folder', (
-    tester,
-  ) async {
-    const auto = VocabularyWord(
-      term: 'Auto',
-      definition: 'car',
-      sentence: 'Das Auto',
-      ipa: '',
-      singularPlural: '',
-      note: '',
-    );
-    const baum = VocabularyWord(
-      term: 'Baum',
-      definition: 'tree',
-      sentence: '',
-      ipa: '',
-      singularPlural: '',
-      note: '',
-    );
-    const brot = VocabularyWord(
-      term: 'Brot',
-      definition: 'bread',
-      sentence: '',
-      ipa: '',
-      singularPlural: '',
-      note: '',
-    );
-    final progress = _MemoryProgress(
-      home: StudyHomeData(
-        progress: <String, StudySetProgress>{
-          'setA': StudySetProgress(
-            marks: const <int, StudyMark>{},
-            levels: <int, StudyWordState>{
-              0: StudyWordState(level: 1, dueAt: DateTime(2020)),
-            },
-          ),
-          'setB': StudySetProgress(
-            marks: const <int, StudyMark>{},
-            levels: <int, StudyWordState>{
-              0: StudyWordState(level: 3, dueAt: DateTime(2020)),
-              1: StudyWordState(level: 4, dueAt: DateTime(2099)),
-            },
-          ),
-          'setC': StudySetProgress(
-            marks: const <int, StudyMark>{},
-            levels: <int, StudyWordState>{
-              0: StudyWordState(level: 2, dueAt: DateTime(2020)),
-            },
-          ),
-        },
-      ),
-    );
-    await pumpApp(
-      tester,
-      studyProgress: progress,
-      disableAnimations: true,
-      library: const VocabularyLibrary(
-        folders: <VocabularyFolder>[
-          VocabularyFolder(
-            name: 'My vocab',
-            sets: <String>['German A1', 'Animals'],
-            contents: <VocabularySet?>[
-              VocabularySet(
-                id: 'setA',
-                title: 'German A1',
-                description: '',
-                words: <VocabularyWord>[_kind, _haus],
-              ),
-              VocabularySet(
-                id: 'setB',
-                title: 'Animals',
-                description: '',
-                words: <VocabularyWord>[auto, baum],
-              ),
-            ],
-          ),
-          VocabularyFolder(
-            name: 'Kitchen',
-            sets: <String>['Food'],
-            contents: <VocabularySet?>[
-              VocabularySet(
-                id: 'setC',
-                title: 'Food',
-                description: '',
-                words: <VocabularyWord>[brot],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-
-    await tester.tap(find.byKey(const Key('nav-library')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('library-chip-folders')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('library-folder-My vocab')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('library-folder-today-practice')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('set-study-page')), findsOneWidget);
-    expect(find.text('1 / 2'), findsOneWidget);
-    expect(_cardText('Kind'), findsOneWidget);
-    expect(find.text('Haus'), findsNothing);
-    expect(find.text('Baum'), findsNothing);
-    expect(find.text('Brot'), findsNothing);
-
-    await tester.tap(find.byKey(const Key('set-study-easy')));
-    await tester.pumpAndSettle();
-    expect(find.text('2 / 2'), findsOneWidget);
-    expect(_cardText('Auto'), findsOneWidget);
-    expect(find.text('Animals'), findsWidgets);
-
-    await tester.tap(find.byKey(const Key('set-study-practice-back')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('library-folder-page')), findsOneWidget);
-    expect(find.text('My vocab'), findsWidgets);
-  });
-
-  testWidgets('empty folder Today practice asks to practice all', (
-    tester,
-  ) async {
-    await pumpApp(
-      tester,
-      studyProgress: _MemoryProgress(),
-      disableAnimations: true,
-      library: _libraryOf(<_NamedSet>[
-        _NamedSet('German A1', <VocabularyWord>[_kind, _haus], id: 'setA'),
-      ]),
-    );
-    await tester.tap(find.byKey(const Key('nav-library')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('library-chip-folders')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('library-folder-My vocab')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('library-folder-today-practice')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('folder-practice-all-dialog')), findsOneWidget);
-    expect(
-      find.text(
-        'No words are due today. Do you want to practice all words in this folder?',
-      ),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('set-study-page')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('folder-practice-all-cancel')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('library-folder-page')), findsOneWidget);
-    expect(find.byKey(const Key('set-study-page')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('library-folder-today-practice')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('folder-practice-all-confirm')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('set-study-page')), findsOneWidget);
-    expect(find.text('1 / 2'), findsOneWidget);
-    expect(_cardText('Kind'), findsOneWidget);
-    expect(find.byKey(const Key('set-study-studied')), findsOneWidget);
-  });
-
-  testWidgets('folder Practice all reviews every word and raises levels', (
-    tester,
-  ) async {
-    final progress = _MemoryProgress(
-      home: StudyHomeData(
-        progress: <String, StudySetProgress>{
-          'setA': StudySetProgress(
-            marks: const <int, StudyMark>{},
-            levels: <int, StudyWordState>{
-              0: StudyWordState(level: 1, dueAt: DateTime(2020)),
-            },
-          ),
-        },
-      ),
-    );
-    await pumpApp(
-      tester,
-      studyProgress: progress,
-      disableAnimations: true,
-      library: _libraryOf(<_NamedSet>[
-        _NamedSet('German A1', <VocabularyWord>[_kind, _haus], id: 'setA'),
-      ]),
-    );
-    await tester.tap(find.byKey(const Key('nav-library')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('library-chip-folders')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('library-folder-My vocab')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('library-folder-practice-all')));
-    await tester.pumpAndSettle();
-    expect(find.text('1 / 2'), findsOneWidget);
-    expect(_cardText('Kind'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('set-study-easy')));
-    await tester.pumpAndSettle();
-    expect(progress.saved, hasLength(1));
-    expect(progress.saved.single.$3.level, 2);
-
-    expect(find.text('2 / 2'), findsOneWidget);
-    expect(_cardText('Haus'), findsOneWidget);
-    expect(find.byKey(const Key('set-study-studied')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('set-study-studied')));
-    await tester.pumpAndSettle();
-    expect(progress.saved, hasLength(2));
-    expect(progress.saved.last.$2, 1);
-    expect(progress.saved.last.$3.level, 1);
   });
 
   testWidgets('a practice chart bar opens that level word list', (

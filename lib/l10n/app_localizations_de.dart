@@ -220,6 +220,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Heute sind keine Wörter fällig. Möchtest du alle Wörter in diesem Ordner üben?';
 
   @override
+  String get folderTodayPracticeEmpty => 'Heute sind keine Wörter fällig.';
+
+  @override
   String get studyPracticeAlert =>
       'Du bist in einer Übungssitzung. Möchtest du sie verlassen?';
 

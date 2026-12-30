@@ -112,6 +112,7 @@ void main() {
       english.folderPracticeAllAsk,
       'No words are due today. Do you want to practice all words in this folder?',
     );
+    expect(english.folderTodayPracticeEmpty, 'No words are due today.');
     expect(english.studyLearnNew, 'Learn new vocab');
     expect(english.studyFlashcard, 'Flashcard');
     expect(english.quizChooseAnswer, 'Choose an answer');
@@ -248,7 +249,11 @@ void main() {
     expect(vietnamese.folderPracticeAll, 'Ôn tất cả');
     expect(
       vietnamese.folderPracticeAllAsk,
-      'Hôm nay không có từ nào cần ôn. Bạn có muốn ôn lại hết không?',
+      'Hôm nay không có từ nào cần ôn. Bạn có muốn ôn lại hết các từ có trong folder không?',
+    );
+    expect(
+      vietnamese.folderTodayPracticeEmpty,
+      'Hôm nay không có từ nào cần ôn.',
     );
     expect(vietnamese.studyLearnNew, 'Học từ mới');
     expect(vietnamese.studyFlashcard, 'Thẻ học');
@@ -378,6 +383,7 @@ void main() {
       german.folderPracticeAllAsk,
       'Heute sind keine Wörter fällig. Möchtest du alle Wörter in diesem Ordner üben?',
     );
+    expect(german.folderTodayPracticeEmpty, 'Heute sind keine Wörter fällig.');
     expect(german.studyLearnNew, 'Neue Vokabeln lernen');
     expect(german.studyFlashcard, 'Karteikarte');
     expect(german.quizChooseAnswer, 'Wähle eine Antwort');

@@ -502,6 +502,12 @@ abstract class AppLocalizations {
   /// **'No words are due today. Do you want to practice all words in this folder?'**
   String get folderPracticeAllAsk;
 
+  /// Notice shown when Today practice on a folder has no due words.
+  ///
+  /// In en, this message translates to:
+  /// **'No words are due today.'**
+  String get folderTodayPracticeEmpty;
+
   /// Confirmation shown when a sidebar item is clicked during practice.
   ///
   /// In en, this message translates to:

@@ -278,6 +278,10 @@
   "@folderPracticeAllAsk": {
     "description": "Confirmation shown when Today practice on a folder has no due words."
   },
+  "folderTodayPracticeEmpty": "No words are due today.",
+  "@folderTodayPracticeEmpty": {
+    "description": "Notice shown when Today practice on a folder has no due words."
+  },
   "studyPracticeAlert": "You are in a practice session. Do you want to leave?",
   "@studyPracticeAlert": {
     "description": "Confirmation shown when a sidebar item is clicked during practice."

@@ -217,6 +217,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'No words are due today. Do you want to practice all words in this folder?';
 
   @override
+  String get folderTodayPracticeEmpty => 'No words are due today.';
+
+  @override
   String get studyPracticeAlert =>
       'You are in a practice session. Do you want to leave?';
 

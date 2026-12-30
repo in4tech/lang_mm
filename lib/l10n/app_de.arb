@@ -66,6 +66,7 @@
   "studyTodayPractice": "Heute üben",
   "folderPracticeAll": "Alles üben",
   "folderPracticeAllAsk": "Heute sind keine Wörter fällig. Möchtest du alle Wörter in diesem Ordner üben?",
+  "folderTodayPracticeEmpty": "Heute sind keine Wörter fällig.",
   "studyPracticeAlert": "Du bist in einer Übungssitzung. Möchtest du sie verlassen?",
   "studyPracticeStay": "Bleiben",
   "studyPracticeLeave": "Verlassen",

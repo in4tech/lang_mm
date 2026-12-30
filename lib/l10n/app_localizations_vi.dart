@@ -214,7 +214,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get folderPracticeAllAsk =>
-      'Hôm nay không có từ nào cần ôn. Bạn có muốn ôn lại hết không?';
+      'Hôm nay không có từ nào cần ôn. Bạn có muốn ôn lại hết các từ có trong folder không?';
+
+  @override
+  String get folderTodayPracticeEmpty => 'Hôm nay không có từ nào cần ôn.';
 
   @override
   String get studyPracticeAlert =>
